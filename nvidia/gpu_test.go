@@ -18,7 +18,10 @@
 package nvidia
 
 import (
+	"bufio"
 	"os"
+	"os/exec"
+	"strings"
 	"testing"
 )
 
@@ -95,5 +98,39 @@ func Test_Event_Contains_Type_Field(t *testing.T) {
 		if o["type"] != "nvidiagpubeat" {
 			t.Errorf("event does not contain 'type' field equal to 'nvidiagpubeat'")
 		}
+	}
+}
+
+type computeAppsCSV string
+
+func (csv computeAppsCSV) start(_ *exec.Cmd) *bufio.Reader {
+	return bufio.NewReader(strings.NewReader(string(csv)))
+}
+
+func TestComputeProcessesCanOutnumberGPUs(t *testing.T) {
+	const query = "--query-compute-apps=gpu_uuid,pid"
+	const output computeAppsCSV = `gpu_uuid, pid
+GPU-a, 240930
+GPU-b, 65808
+GPU-c, 267414
+GPU-d, 222414
+GPU-a, 240931
+`
+	util := newUtilization()
+	events, err := util.run(util.command("production", query), 4, query, output)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantPIDs := []float64{240930, 65808, 267414, 222414, 240931}
+	if len(events) != len(wantPIDs) {
+		t.Fatalf("got %d events for %d processes", len(events), len(wantPIDs))
+	}
+	for i, pid := range wantPIDs {
+		if events[i]["pid"] != pid {
+			t.Errorf("event %d: got pid %v, want %v", i, events[i]["pid"], pid)
+		}
+	}
+	if events[0]["gpu_uuid"] != "GPU-a" || events[4]["gpu_uuid"] != "GPU-a" {
+		t.Errorf("processes on GPU-a reported UUIDs %v and %v", events[0]["gpu_uuid"], events[4]["gpu_uuid"])
 	}
 }
