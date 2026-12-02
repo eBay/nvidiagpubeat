@@ -18,6 +18,9 @@
 # limitations under the License.
 # ************************************************************************/
 
+# Pass this configuration file to the built binary:
+#   ./nvidiagpubeat -c nvidiagpubeat.yml -e -d "*" -E seccomp.enabled=false
+
 ################### Nvidiagpubeat Configuration Example #########################
 
 ############################# Nvidiagpubeat ######################################

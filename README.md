@@ -106,12 +106,14 @@ Above instructions will generate a binary in the same directory with the name `n
 
 ### Run in production environment
 
-To run nvidiagpubeat with pre-installed nvidia-smi that is available in PATH, switch to "test" environment
-in nvidiagpubeat.yml and use
+To run nvidiagpubeat with pre-installed nvidia-smi that is available in PATH, switch to "production" environment
+in nvidiagpubeat.yml and use:
 
 ```yaml
 env: "production"
 ```
+
+From the build directory, run the binary with `-c nvidiagpubeat.yml` to load the configuration.
 
 ```bash
 export PATH=$PATH:.
@@ -135,6 +137,18 @@ export PATH=$PATH:.
 
 localnvidiasmi executable built for macOS and is a mock GPU event generator that supports events for --query-compute-apps and --query-gpu. The executable is generated using nvidiasmilocal/localnvidiasmi.go file.
 
+### Troubleshooting
+
+If you see `output.elasticsearch:: command not found` or `hosts:: command not found`,
+your shell is reading `nvidiagpubeat.yml` as a script. Running `./nvidiagpubeat.yml`
+directly in a fresh checkout gives `Permission denied` because the file has no execute bit.
+
+If `make` failed, finish the [build steps](#initialize-project) first. Once the binary
+exists, run it from the build directory and pass the YAML file with `-c`.
+
+```bash
+./nvidiagpubeat -c nvidiagpubeat.yml -e -d "*" -E seccomp.enabled=false
+```
 
 ### Sample event
 The file nvidiagpubeat.yml defines the beat `nvidiagpubeat` with multiple options for `query`. For example `query: "--query-gpu=` will provide information about GPU and `query: "--query-compute-apps=` will list currently active compute processes.
