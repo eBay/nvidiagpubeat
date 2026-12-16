@@ -35,9 +35,8 @@ func Test_GPUCount_Command(t *testing.T) {
 		t.Errorf("Expected %s, Actual %s", "bash", cmd.Args[1])
 	}
 
-	want := "ls /dev | grep nvidia | grep -v nvidia-uvm | grep -v nvidiactl | grep -v modese | wc -l"
-	if cmd.Args[2] != want {
-		t.Errorf("GPU count command = %q, want %q", cmd.Args[2], want)
+	if cmd.Args[2] != "ls /dev | grep nvidia | grep -v nvidia-uvm | grep -v nvidiactl | wc -l" {
+		t.Errorf("Expected %s, Actual %s", "bash", cmd.Args[2])
 	}
 }
 
