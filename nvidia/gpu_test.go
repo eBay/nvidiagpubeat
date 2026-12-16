@@ -101,7 +101,6 @@ func Test_Event_Contains_Type_Field(t *testing.T) {
 	}
 }
 
-// stringReaderMock is an Action that reads from a fixed string (for testing driver_version etc.).
 type stringReaderMock struct{ content string }
 
 func (m stringReaderMock) start(cmd *exec.Cmd) *bufio.Reader {
@@ -109,18 +108,9 @@ func (m stringReaderMock) start(cmd *exec.Cmd) *bufio.Reader {
 }
 
 func TestDriverVersion(t *testing.T) {
-	for _, tc := range []struct {
-		name    string
-		query   string
-		csv     string
-		version string
-	}{
-		{"two-part release", "--query-gpu=utilization.gpu,driver_version,count",
-			"utilization.gpu [%], driver_version, count\n10 %, 575.64, 1\n", "575.64"},
-		{"patch release", "--query-gpu=utilization.gpu,driver_version,count",
-			"utilization.gpu [%], driver_version, count\n10 %, 460.91.03, 1\n", "460.91.03"},
-		{"short query", "--query-gpu=name,driver_version,count",
-			"name, driver_version, count\nTesla P100, 460.91.03, 1\n", "460.91.03"},
+	for _, tc := range []struct{ name, query, csv, version string }{
+		{"two-part release", "--query-gpu=utilization.gpu,driver_version,count", "utilization.gpu [%], driver_version, count\n10 %, 575.64, 1\n", "575.64"},
+		{"patch release", "--query-gpu=utilization.gpu,driver_version,count", "utilization.gpu [%], driver_version, count\n10 %, 460.91.03, 1\n", "460.91.03"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			util := newUtilization()

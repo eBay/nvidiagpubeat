@@ -29,17 +29,6 @@ import (
 	"github.com/elastic/beats/libbeat/logp"
 )
 
-// stringOnlyFields are CSV columns that must always be stored as strings (never parsed as float).
-// A driver release such as 575.64 is a version label even when ParseFloat accepts it.
-var stringOnlyFields = map[string]bool{
-	"driver_version": true,
-	"name":           true,
-	"gpu_bus_id":     true,
-	"gpu_uuid":       true,
-	"process_name":   true,
-	"gpu_name":       true,
-}
-
 //GPUUtilization provides interface to utilization metrics and state of GPU.
 type GPUUtilization interface {
 	command(env string) *exec.Cmd
@@ -81,19 +70,18 @@ func (g Utilization) run(cmd *exec.Cmd, gpuCount int, query string, action Actio
 	gpuIndex := 0
 	events := make([]common.MapStr, gpuCount, 2*gpuCount)
 
-	for row := 0; ; row++ {
+	for {
 		line, err := reader.ReadString('\n')
 
 		if err == io.EOF {
 			break
 		}
+		// Ignore header
+		if strings.Contains(line, "utilization") || strings.Contains(line, "gpu_name") || strings.Contains(line, "gpu_uuid") {
+			continue
+		}
 		if len(line) == 0 {
 			return nil, errors.New("Unable to fetch any events from nvidia-smi: Error " + err.Error())
-		}
-
-		// Both nvidia-smi --format=csv and localnvidiasmi print the column names first.
-		if row == 0 {
-			continue
 		}
 
 		// Remove units put by nvidia-smi
@@ -124,8 +112,7 @@ func (g Utilization) run(cmd *exec.Cmd, gpuCount int, query string, action Actio
 		}
 		for i := 0; i < len(record) && i < len(headers); i++ {
 			rawValue := record[i]
-			headerName := strings.TrimSpace(headers[i])
-			if stringOnlyFields[headerName] {
+			if strings.TrimSpace(headers[i]) == "driver_version" {
 				event.Put(headers[i], rawValue)
 				continue
 			}
