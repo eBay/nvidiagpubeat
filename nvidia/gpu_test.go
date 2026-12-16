@@ -18,7 +18,10 @@
 package nvidia
 
 import (
+	"bufio"
 	"os"
+	"os/exec"
+	"strings"
 	"testing"
 )
 
@@ -95,5 +98,36 @@ func Test_Event_Contains_Type_Field(t *testing.T) {
 		if o["type"] != "nvidiagpubeat" {
 			t.Errorf("event does not contain 'type' field equal to 'nvidiagpubeat'")
 		}
+	}
+}
+
+type stringReaderMock struct{ content string }
+
+func (m stringReaderMock) start(cmd *exec.Cmd) *bufio.Reader {
+	return bufio.NewReader(strings.NewReader(m.content))
+}
+
+func TestDriverVersion(t *testing.T) {
+	for _, tc := range []struct{ name, query, csv, version string }{
+		{"two-part release", "--query-gpu=utilization.gpu,driver_version,count", "utilization.gpu [%], driver_version, count\n10 %, 575.64, 1\n", "575.64"},
+		{"patch release", "--query-gpu=utilization.gpu,driver_version,count", "utilization.gpu [%], driver_version, count\n10 %, 460.91.03, 1\n", "460.91.03"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			util := newUtilization()
+			cmd := util.command("prod", tc.query)
+			events, err := util.run(cmd, 1, tc.query, stringReaderMock{content: tc.csv})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(events) != 1 {
+				t.Fatalf("got %d events, want 1", len(events))
+			}
+			if got := events[0]["driver_version"]; got != tc.version {
+				t.Errorf("driver_version = %v (%T), want %q", got, got, tc.version)
+			}
+			if got := events[0]["count"]; got != float64(1) {
+				t.Errorf("count = %v (%T), want float64(1)", got, got)
+			}
+		})
 	}
 }

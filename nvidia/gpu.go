@@ -112,6 +112,10 @@ func (g Utilization) run(cmd *exec.Cmd, gpuCount int, query string, action Actio
 		}
 		for i := 0; i < len(record) && i < len(headers); i++ {
 			rawValue := record[i]
+			if strings.TrimSpace(headers[i]) == "driver_version" {
+				event.Put(headers[i], rawValue)
+				continue
+			}
 			iValue, err := strconv.ParseFloat(record[i], 64)
 			if err == nil {
 				event.Put(headers[i], iValue)
