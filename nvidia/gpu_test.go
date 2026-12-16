@@ -18,7 +18,10 @@
 package nvidia
 
 import (
+	"bufio"
 	"os"
+	"os/exec"
+	"strings"
 	"testing"
 )
 
@@ -95,5 +98,49 @@ func Test_Event_Contains_Type_Field(t *testing.T) {
 		if o["type"] != "nvidiagpubeat" {
 			t.Errorf("event does not contain 'type' field equal to 'nvidiagpubeat'")
 		}
+	}
+}
+
+type stringReaderMock struct{ content string }
+
+func (m stringReaderMock) start(cmd *exec.Cmd) *bufio.Reader {
+	return bufio.NewReader(strings.NewReader(m.content))
+}
+
+func TestDriverVersion(t *testing.T) {
+	util := newUtilization()
+	query := "--query-gpu=driver_version,name,count,utilization.gpu"
+	for _, version := range []string{"460.32", "460.32.03"} {
+		t.Run(version, func(t *testing.T) {
+			csv := "driver_version, name, count, utilization.gpu [%]\n" +
+				version + ", 3090, 2, 10 %\n"
+			events, err := util.run(util.command("prod", query), 1, query, stringReaderMock{csv})
+			if err != nil {
+				t.Fatal(err)
+			}
+			event := events[0]
+			if got := event["driver_version"]; got != version {
+				t.Errorf("driver_version = %#v (%T), want %q", got, got, version)
+			}
+			if got := event["count"]; got != float64(2) {
+				t.Errorf("count = %#v (%T), want float64(2)", got, got)
+			}
+			if got := event["name"]; got != float64(3090) {
+				t.Errorf("numeric GPU name = %#v (%T), want float64(3090)", got, got)
+			}
+		})
+	}
+}
+
+func TestDriverVersionOnly(t *testing.T) {
+	util := newUtilization()
+	query := "--query-gpu=driver_version"
+	csv := "driver_version\n460.32.03\n"
+	events, err := util.run(util.command("prod", query), 1, query, stringReaderMock{csv})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := events[0]["driver_version"]; got != "460.32.03" {
+		t.Errorf("driver_version = %#v (%T), want 460.32.03 as a string", got, got)
 	}
 }

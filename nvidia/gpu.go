@@ -70,6 +70,7 @@ func (g Utilization) run(cmd *exec.Cmd, gpuCount int, query string, action Actio
 	gpuIndex := 0
 	events := make([]common.MapStr, gpuCount, 2*gpuCount)
 
+rows:
 	for {
 		line, err := reader.ReadString('\n')
 
@@ -112,6 +113,13 @@ func (g Utilization) run(cmd *exec.Cmd, gpuCount int, query string, action Actio
 		}
 		for i := 0; i < len(record) && i < len(headers); i++ {
 			rawValue := record[i]
+			if strings.TrimSpace(headers[i]) == "driver_version" {
+				if gpuIndex == 0 && rawValue == "driver_version" {
+					continue rows
+				}
+				event.Put("driver_version", rawValue)
+				continue
+			}
 			iValue, err := strconv.ParseFloat(record[i], 64)
 			if err == nil {
 				event.Put(headers[i], iValue)
